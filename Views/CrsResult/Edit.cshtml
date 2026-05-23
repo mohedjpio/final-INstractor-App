@@ -1,0 +1,42 @@
+@model InstructorApp.ViewModels.CrsResultFormVM
+@{ ViewData["Title"] = "Edit Result"; }
+<div class="page-header">
+    <a href="/CrsResult/@Model.Id" style="color:var(--text2);text-decoration:none;font-size:0.82rem;margin-bottom:12px;display:block;">← Back</a>
+    <h1 class="page-title">Edit Result <span style="color:var(--primary);">#@Model.Id</span></h1>
+</div>
+<div style="max-width:520px;">
+    <div class="glass form-card">
+        <div asp-validation-summary="ModelOnly" class="glass-sm" style="padding:12px;margin-bottom:16px;color:var(--danger);font-size:0.82rem;"></div>
+        <form asp-action="Edit" method="post" novalidate>
+            @Html.AntiForgeryToken()
+            <input type="hidden" asp-for="Id" />
+            <div class="form-group">
+                <label class="form-label-p">Course <span class="required">*</span></label>
+                <select asp-for="CrsId" asp-items="Model.AvailableCourses" class="form-control-p">
+                    <option value="">— Select course —</option>
+                </select>
+                <span asp-validation-for="CrsId" class="form-error"></span>
+            </div>
+            <div class="form-group">
+                <label class="form-label-p">Trainee <span class="required">*</span></label>
+                <select asp-for="TraineeId" asp-items="Model.AvailableTrainees" class="form-control-p">
+                    <option value="">— Select trainee —</option>
+                </select>
+                <span asp-validation-for="TraineeId" class="form-error"></span>
+            </div>
+            <div class="form-group">
+                <label class="form-label-p">Degree / Grade</label>
+                <select asp-for="Degree" class="form-control-p">
+                    <option value="">— Select grade —</option>
+                    @foreach(var g in new[]{"A+","A","A-","B+","B","B-","C+","C","C-","D","F"})
+                    { <option value="@g">@g</option> }
+                </select>
+            </div>
+            <div style="display:flex;gap:10px;margin-top:8px;">
+                <button type="submit" class="btn-premium btn-primary-p">💾 Save Changes</button>
+                <a href="/CrsResult/@Model.Id" class="btn-premium btn-ghost">Cancel</a>
+            </div>
+        </form>
+    </div>
+</div>
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

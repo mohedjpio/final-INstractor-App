@@ -1,0 +1,29 @@
+@model InstructorApp.ViewModels.DepartmentFormVM
+@{ ViewData["Title"] = "Add Department"; }
+<div class="page-header">
+    <a href="/Department" style="color:var(--text2);text-decoration:none;font-size:0.82rem;margin-bottom:12px;display:block;">← Back</a>
+    <h1 class="page-title">Add New Department</h1>
+</div>
+<div style="max-width:520px;">
+    <div class="glass form-card">
+        <div asp-validation-summary="ModelOnly" class="glass-sm" style="padding:12px;margin-bottom:16px;color:var(--danger);font-size:0.82rem;"></div>
+        <form asp-action="Create" method="post" novalidate>
+            @Html.AntiForgeryToken()
+            <div class="form-group">
+                <label class="form-label-p">Department Name <span class="required">*</span></label>
+                <input asp-for="Name" class="form-control-p" placeholder="e.g. Information Technology" />
+                <span asp-validation-for="Name" class="form-error"></span>
+            </div>
+            <div class="form-group">
+                <label class="form-label-p">Manager</label>
+                <input asp-for="Manager" class="form-control-p" placeholder="e.g. Dr. Ahmed Ali" />
+                <span asp-validation-for="Manager" class="form-error"></span>
+            </div>
+            <div style="display:flex;gap:10px;margin-top:8px;">
+                <button type="submit" class="btn-premium btn-primary-p">💾 Save</button>
+                <a href="/Department" class="btn-premium btn-ghost">Cancel</a>
+            </div>
+        </form>
+    </div>
+</div>
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

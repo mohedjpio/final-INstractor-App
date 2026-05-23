@@ -1,0 +1,57 @@
+@model InstructorApp.ViewModels.CourseFormVM
+@{ ViewData["Title"] = "Edit Course"; }
+<div class="page-header">
+    <a href="/Course/@Model.Id" style="color:var(--text2);text-decoration:none;font-size:0.82rem;margin-bottom:12px;display:block;">← Back</a>
+    <h1 class="page-title">Edit Course <span style="color:var(--primary);">#@Model.Id</span></h1>
+</div>
+<div style="max-width:720px;">
+    <div class="glass form-card">
+        <div asp-validation-summary="ModelOnly" class="glass-sm" style="padding:12px;margin-bottom:16px;color:var(--danger);font-size:0.82rem;"></div>
+        <form asp-action="Edit" method="post" novalidate>
+            @Html.AntiForgeryToken()
+            <input type="hidden" asp-for="Id" />
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;">
+                <div class="form-group" style="grid-column:1/-1;">
+                    <label class="form-label-p">Course Name <span class="required">*</span></label>
+                    <div class="field-icon-wrap"><span class="field-icon">📚</span>
+                    <input asp-for="Name" class="form-control-p" /></div>
+                    <span asp-validation-for="Name" class="form-error"></span>
+                </div>
+                <div class="form-group">
+                    <label class="form-label-p">Degree Grade</label>
+                    <select asp-for="Degree" class="form-control-p">
+                        <option value="">— Select —</option>
+                        @foreach(var g in new[]{"A+","A","A-","B+","B","B-","C","D"})
+                        { <option value="@g">@g</option> }
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label class="form-label-p">Minimum Degree</label>
+                    <input asp-for="MinDegree" type="number" min="0" max="100" class="form-control-p" />
+                    <span asp-validation-for="MinDegree" class="form-error"></span>
+                </div>
+                <div class="form-group">
+                    <label class="form-label-p">Credit Hours</label>
+                    <input asp-for="Hrs" type="number" min="1" max="20" class="form-control-p" />
+                </div>
+                <div class="form-group">
+                    <label class="form-label-p">Department <span class="required">*</span></label>
+                    <select asp-for="DeptId" asp-items="Model.AvailableDepartments" class="form-control-p">
+                        <option value="">— Select department —</option>
+                    </select>
+                    <span asp-validation-for="DeptId" class="form-error"></span>
+                </div>
+                <div class="form-group" style="grid-column:1/-1;">
+                    <label class="form-label-p">Instructors</label>
+                    <select asp-for="SelectedInstructorIds" asp-items="Model.AvailableInstructors" class="form-control-p" multiple size="5"></select>
+                    <p class="form-hint">Hold Ctrl/⌘ to select multiple</p>
+                </div>
+            </div>
+            <div style="display:flex;gap:10px;margin-top:8px;">
+                <button type="submit" class="btn-premium btn-primary-p">💾 Save Changes</button>
+                <a href="/Course/@Model.Id" class="btn-premium btn-ghost">Cancel</a>
+            </div>
+        </form>
+    </div>
+</div>
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

@@ -1,0 +1,82 @@
+@model InstructorApp.ViewModels.InstructorEditVM
+@{ ViewData["Title"] = "Edit Instructor"; }
+
+<div class="page-header">
+    <a href="/Instructor/@Model.Id" class="btn-premium btn-ghost btn-sm-p" style="margin-bottom:12px;">← Back to Profile</a>
+    <h1 class="page-title">Edit Instructor <span class="text-gradient">#@Model.Id</span></h1>
+    <p class="page-subtitle">Update details for @Model.Name</p>
+</div>
+
+<div style="max-width:720px;">
+    <div class="glass form-card">
+        <div asp-validation-summary="ModelOnly" class="callout danger"></div>
+
+        <form asp-action="Edit" method="post" novalidate>
+            @Html.AntiForgeryToken()
+            <input type="hidden" asp-for="Id" />
+
+            <div class="form-section-head">Personal Information</div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;">
+                <div class="form-group" style="grid-column:1/-1;">
+                    <label class="form-label-p">Full Name <span class="required">*</span></label>
+                    <div class="field-icon-wrap">
+                        <span class="field-icon"><i class="bi bi-person"></i></span>
+                        <input asp-for="Name" class="form-control-p" />
+                    </div>
+                    <span asp-validation-for="Name" class="form-error"></span>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label-p">Salary <span class="required">*</span></label>
+                    <div class="field-icon-wrap">
+                        <span class="field-icon" style="font-weight:700;font-size:0.85rem;">$</span>
+                        <input asp-for="Salary" type="number" min="0" step="100" class="form-control-p" />
+                    </div>
+                    <span asp-validation-for="Salary" class="form-error"></span>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label-p">Location</label>
+                    <div class="field-icon-wrap">
+                        <span class="field-icon"><i class="bi bi-geo-alt"></i></span>
+                        <input asp-for="Address" class="form-control-p" />
+                    </div>
+                </div>
+
+                <div class="form-group" style="grid-column:1/-1;">
+                    <label class="form-label-p">Photo URL</label>
+                    <div class="field-icon-wrap">
+                        <span class="field-icon"><i class="bi bi-image"></i></span>
+                        <input asp-for="Imag" class="form-control-p" />
+                    </div>
+                    <p class="form-hint">Leave blank to use initials avatar</p>
+                </div>
+            </div>
+
+            <div class="form-section-head" style="margin-top:4px;">Assignments</div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;">
+                <div class="form-group">
+                    <label class="form-label-p">Departments <span class="required">*</span></label>
+                    <select asp-for="SelectedDepartmentIds" asp-items="Model.AvailableDepartments"
+                            class="form-control-p" multiple size="5"></select>
+                    <p class="form-hint">Hold Ctrl / ⌘ to select multiple</p>
+                    <span asp-validation-for="SelectedDepartmentIds" class="form-error"></span>
+                </div>
+                <div class="form-group">
+                    <label class="form-label-p">Courses to Teach</label>
+                    <select asp-for="SelectedCourseIds" asp-items="Model.AvailableCourses"
+                            class="form-control-p" multiple size="5"></select>
+                    <p class="form-hint">Hold Ctrl / ⌘ to select multiple</p>
+                </div>
+            </div>
+
+            <hr class="hr-gradient" />
+            <div style="display:flex;gap:10px;">
+                <button type="submit" class="btn-premium btn-primary-p">💾 Save Changes</button>
+                <a href="/Instructor/@Model.Id" class="btn-premium btn-ghost">Cancel</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

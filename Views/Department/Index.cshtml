@@ -1,0 +1,89 @@
+@model IEnumerable<InstructorApp.ViewModels.DepartmentIndexVM>
+@{ ViewData["Title"] = "Departments"; }
+
+<div class="page-header" style="display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:12px;">
+    <div>
+        <h1 class="page-title">Departments</h1>
+        <p class="page-subtitle">Manage academic units and their leadership</p>
+    </div>
+    <div style="display:flex;gap:10px;align-items:center;">
+        <div class="page-search">
+            <span class="si"><i class="bi bi-search"></i></span>
+            <input type="text" id="searchInput" placeholder="Search departments…" autocomplete="off" />
+        </div>
+        <a asp-action="Create" class="btn-premium btn-primary-p"><i class="bi bi-plus-lg"></i> Add Department</a>
+    </div>
+</div>
+
+<div class="kpi-grid" style="grid-template-columns:repeat(3,1fr);margin-bottom:20px;">
+    <div class="glass kpi-card kpi-indigo">
+        <div class="kpi-icon">🏢</div>
+        <div class="kpi-value" data-count="@Model.Count()">0</div>
+        <div class="kpi-label">Departments</div>
+    </div>
+    <div class="glass kpi-card kpi-cyan">
+        <div class="kpi-icon">👨‍🏫</div>
+        <div class="kpi-value" data-count="@Model.Sum(d=>d.InstructorCount)">0</div>
+        <div class="kpi-label">Total Instructors</div>
+    </div>
+    <div class="glass kpi-card kpi-emerald">
+        <div class="kpi-icon">👨‍🎓</div>
+        <div class="kpi-value" data-count="@Model.Sum(d=>d.TraineeCount)">0</div>
+        <div class="kpi-label">Total Trainees</div>
+    </div>
+</div>
+
+<div class="glass" style="padding:0;overflow:hidden;">
+    <div class="data-table-wrap">
+        <table class="data-table" id="mainTable">
+            <thead>
+                <tr>
+                    <th>Department</th>
+                    <th>Manager</th>
+                    <th style="text-align:center;">Instructors</th>
+                    <th style="text-align:center;">Trainees</th>
+                    <th style="text-align:center;">Courses</th>
+                    <th style="text-align:right;padding-right:20px;">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var item in Model)
+                {
+                    var total = item.InstructorCount + item.TraineeCount + item.CourseCount;
+                    <tr data-search="@item.Name.ToLower() @(item.Manager?.ToLower()??"")">
+                        <td>
+                            <div style="display:flex;align-items:center;gap:12px;">
+                                <div style="width:40px;height:40px;border-radius:10px;background:linear-gradient(135deg,rgba(99,102,241,0.15),rgba(6,182,212,0.15));display:flex;align-items:center;justify-content:center;font-size:1.1rem;">🏢</div>
+                                <div>
+                                    <div style="font-weight:600;">@item.Name</div>
+                                    <div style="font-size:0.72rem;color:var(--text3);">ID #@item.Id</div>
+                                </div>
+                            </div>
+                        </td>
+                        <td style="font-size:0.84rem;color:var(--text2);">@(item.Manager ?? "—")</td>
+                        <td style="text-align:center;"><span class="pill pill-indigo">@item.InstructorCount</span></td>
+                        <td style="text-align:center;"><span class="pill pill-cyan">@item.TraineeCount</span></td>
+                        <td style="text-align:center;"><span class="pill pill-emerald">@item.CourseCount</span></td>
+                        <td style="text-align:right;padding-right:20px;">
+                            <div style="display:flex;gap:6px;justify-content:flex-end;">
+                                <a asp-action="Detail" asp-route-id="@item.Id" class="btn-premium btn-ghost btn-sm-p">View</a>
+                                <a asp-action="Edit"   asp-route-id="@item.Id" class="btn-premium btn-ghost btn-sm-p">✏️</a>
+                            </div>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+        <div id="emptyState" style="display:none;text-align:center;padding:60px;color:var(--text3);">
+            <div style="font-size:2.5rem;margin-bottom:12px;">🔍</div>
+            <div style="font-weight:600;color:var(--text2);">No departments found</div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+const inp=document.getElementById('searchInput'),rows=Array.from(document.querySelectorAll('#mainTable tbody tr')),empty=document.getElementById('emptyState');
+inp.addEventListener('input',()=>{const t=inp.value.trim().toLowerCase();let v=0;rows.forEach(r=>{const s=(r.getAttribute('data-search')||'').includes(t);r.style.display=s?'':'none';if(s)v++;});empty.style.display=v?'none':'block';});
+</script>
+}

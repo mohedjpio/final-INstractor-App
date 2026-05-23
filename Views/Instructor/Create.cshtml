@@ -1,0 +1,108 @@
+@model InstructorApp.ViewModels.InstructorCreateVM
+@{ ViewData["Title"] = "Add Instructor"; }
+
+<div class="page-header">
+    <a href="/Instructor" class="btn-premium btn-ghost btn-sm-p" style="margin-bottom:12px;">← Back</a>
+    <h1 class="page-title">Add New Instructor</h1>
+    <p class="page-subtitle">Fill in the details to register a new faculty member</p>
+</div>
+
+<div style="max-width:720px;">
+    <div class="glass form-card">
+        <div asp-validation-summary="ModelOnly"
+             class="callout danger"
+             style="display:none;"
+             id="valSummary"></div>
+
+        <form asp-action="Create" method="post" novalidate id="createForm">
+            @Html.AntiForgeryToken()
+
+            <div class="form-section-head">Personal Information</div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;">
+                <div class="form-group" style="grid-column:1/-1;">
+                    <label class="form-label-p" for="Name">Full Name <span class="required">*</span></label>
+                    <div class="field-icon-wrap">
+                        <span class="field-icon"><i class="bi bi-person"></i></span>
+                        <input asp-for="Name" class="form-control-p" placeholder="e.g. Dr. Radwa Rady" id="Name" />
+                    </div>
+                    <span asp-validation-for="Name" class="form-error"></span>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label-p" for="Salary">Salary <span class="required">*</span></label>
+                    <div class="field-icon-wrap">
+                        <span class="field-icon" style="font-weight:700;font-size:0.85rem;">$</span>
+                        <input asp-for="Salary" type="number" min="0" step="100"
+                               class="form-control-p" placeholder="e.g. 12000" id="Salary" />
+                    </div>
+                    <span asp-validation-for="Salary" class="form-error"></span>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label-p" for="Address">Location</label>
+                    <div class="field-icon-wrap">
+                        <span class="field-icon"><i class="bi bi-geo-alt"></i></span>
+                        <input asp-for="Address" class="form-control-p"
+                               placeholder="e.g. Cairo, Egypt" id="Address" />
+                    </div>
+                    <span asp-validation-for="Address" class="form-error"></span>
+                </div>
+
+                <div class="form-group" style="grid-column:1/-1;">
+                    <label class="form-label-p" for="Imag">Photo URL</label>
+                    <div class="field-icon-wrap">
+                        <span class="field-icon"><i class="bi bi-image"></i></span>
+                        <input asp-for="Imag" class="form-control-p"
+                               placeholder="https://example.com/photo.jpg (optional)" id="Imag" />
+                    </div>
+                    <p class="form-hint">Leave blank to use an auto-generated initials avatar</p>
+                </div>
+            </div>
+
+            <div class="form-section-head" style="margin-top:4px;">Assignments</div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;">
+                <div class="form-group">
+                    <label class="form-label-p" for="SelectedDepartmentIds">
+                        Departments <span class="required">*</span>
+                    </label>
+                    <select asp-for="SelectedDepartmentIds"
+                            asp-items="Model.AvailableDepartments"
+                            class="form-control-p"
+                            multiple
+                            size="5"
+                            id="SelectedDepartmentIds"></select>
+                    <p class="form-hint">Hold Ctrl / ⌘ to select multiple</p>
+                    <span asp-validation-for="SelectedDepartmentIds" class="form-error"></span>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label-p" for="SelectedCourseIds">Courses to Teach</label>
+                    <select asp-for="SelectedCourseIds"
+                            asp-items="Model.AvailableCourses"
+                            class="form-control-p"
+                            multiple
+                            size="5"
+                            id="SelectedCourseIds"></select>
+                    <p class="form-hint">Hold Ctrl / ⌘ to select multiple</p>
+                </div>
+            </div>
+
+            <hr class="hr-gradient" />
+            <div style="display:flex;gap:10px;">
+                <button type="submit" class="btn-premium btn-primary-p">💾 Save Instructor</button>
+                <a href="/Instructor" class="btn-premium btn-ghost">Cancel</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        // Show validation summary if it has errors
+        document.addEventListener('DOMContentLoaded', function () {
+            var vs = document.getElementById('valSummary');
+            if (vs && vs.querySelectorAll('li').length > 0) vs.style.display = 'block';
+        });
+    </script>
+}

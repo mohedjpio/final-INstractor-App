@@ -1,0 +1,178 @@
+@model IEnumerable<InstructorApp.ViewModels.InstructorIndexVM>
+@{
+    ViewData["Title"] = "Instructors";
+    var total     = Model.Count();
+    var totalPay  = (int)Model.Sum(i => i.Salary);
+    var avgPay    = total > 0 ? (int)Model.Average(i => i.Salary) : 0;
+    var courseAss = Model.Sum(i => i.CourseNames == "—" ? 0 : i.CourseNames.Split(',').Length);
+}
+
+<div class="page-header" style="display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:12px;">
+    <div>
+        <h1 class="page-title">Instructors</h1>
+        <p class="page-subtitle">Manage faculty members, salaries, and course assignments</p>
+    </div>
+    <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
+        <div class="page-search">
+            <span class="si"><i class="bi bi-search"></i></span>
+            <input type="text" id="searchInput" placeholder="Search by name or location…" autocomplete="off" />
+        </div>
+        <a asp-action="Create" class="btn-premium btn-primary-p">
+            <i class="bi bi-plus-lg"></i> Add Instructor
+        </a>
+    </div>
+</div>
+
+@* ── Stats bar ────────────────────────────────────────────── *@
+<div class="stats-bar" style="margin-bottom:20px;">
+    <div class="glass-sm stats-bar-item">
+        <span style="font-size:1.2rem;">👨‍🏫</span>
+        <div>
+            <div class="stats-bar-item-value" data-count="@total">0</div>
+            <div class="stats-bar-item-label">Faculty Members</div>
+        </div>
+    </div>
+    <div class="glass-sm stats-bar-item">
+        <span style="font-size:1.2rem;">💰</span>
+        <div>
+            <div class="stats-bar-item-value" data-count="@totalPay" data-prefix="$" data-money="true">$0</div>
+            <div class="stats-bar-item-label">Total Payroll</div>
+        </div>
+    </div>
+    <div class="glass-sm stats-bar-item">
+        <span style="font-size:1.2rem;">📊</span>
+        <div>
+            <div class="stats-bar-item-value" data-count="@avgPay" data-prefix="$" data-money="true">$0</div>
+            <div class="stats-bar-item-label">Avg Salary</div>
+        </div>
+    </div>
+    <div class="glass-sm stats-bar-item">
+        <span style="font-size:1.2rem;">📚</span>
+        <div>
+            <div class="stats-bar-item-value" data-count="@courseAss">0</div>
+            <div class="stats-bar-item-label">Course Assignments</div>
+        </div>
+    </div>
+</div>
+
+@* ── Table ────────────────────────────────────────────────── *@
+<div class="glass" style="padding:0;overflow:hidden;">
+    <div class="data-table-wrap">
+        <table class="data-table" id="mainTable">
+            <thead>
+                <tr>
+                    <th style="padding-left:20px;">Instructor</th>
+                    <th>Salary</th>
+                    <th>Departments</th>
+                    <th>Courses</th>
+                    <th>Location</th>
+                    <th style="text-align:right;padding-right:20px;">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                @{
+                    var palette = new[]{"#6366f1","#06b6d4","#10b981","#f59e0b","#f43f5e","#8b5cf6"};
+                }
+                @foreach (var item in Model)
+                {
+                    var init  = item.Name.Length > 0 ? item.Name[0].ToString().ToUpper() : "?";
+                    var clr   = palette[Math.Abs(item.Name.GetHashCode()) % palette.Length];
+                    var depts = item.DepartmentNames != "—" ? item.DepartmentNames.Split(',') : Array.Empty<string>();
+                    var crses = item.CourseNames     != "—" ? item.CourseNames.Split(',')     : Array.Empty<string>();
+                    <tr data-search="@item.Name.ToLower() @(item.Address?.ToLower() ?? "")">
+                        <td style="padding-left:20px;">
+                            <div style="display:flex;align-items:center;gap:12px;">
+                                @if (!string.IsNullOrEmpty(item.Imag))
+                                {
+                                    <img src="@item.Imag" class="avatar" alt="@item.Name" />
+                                }
+                                else
+                                {
+                                    <div class="avatar-fallback" style="background:@clr;" aria-hidden="true">@init</div>
+                                }
+                                <div>
+                                    <div style="font-weight:600;font-size:0.875rem;color:var(--text);">@item.Name</div>
+                                    <div style="font-size:0.7rem;color:var(--text3);">ID #@item.Id</div>
+                                </div>
+                            </div>
+                        </td>
+                        <td>
+                            <span class="mono" style="font-size:0.875rem;font-weight:700;color:var(--text);">
+                                $@item.Salary.ToString("N0")
+                            </span>
+                        </td>
+                        <td>
+                            <div style="display:flex;flex-wrap:wrap;gap:3px;">
+                                @if (depts.Any())
+                                {
+                                    @foreach (var d in depts)
+                                    { <span class="pill pill-indigo">@d.Trim()</span> }
+                                }
+                                else { <span style="color:var(--text3);font-size:0.8rem;">—</span> }
+                            </div>
+                        </td>
+                        <td>
+                            <div style="display:flex;flex-wrap:wrap;gap:3px;">
+                                @if (crses.Any())
+                                {
+                                    @foreach (var c in crses.Take(2))
+                                    { <span class="pill pill-cyan">@c.Trim()</span> }
+                                    @if (crses.Length > 2)
+                                    { <span class="pill pill-slate">+@(crses.Length - 2)</span> }
+                                }
+                                else { <span style="color:var(--text3);font-size:0.8rem;">—</span> }
+                            </div>
+                        </td>
+                        <td style="color:var(--text2);font-size:0.82rem;">
+                            @if (!string.IsNullOrEmpty(item.Address))
+                            { <span><i class="bi bi-geo-alt" style="color:var(--text3);margin-right:3px;"></i>@item.Address</span> }
+                            else { <span style="color:var(--text3);">—</span> }
+                        </td>
+                        <td style="text-align:right;padding-right:20px;">
+                            <div style="display:flex;gap:6px;justify-content:flex-end;">
+                                <a asp-action="Detail" asp-route-id="@item.Id" class="btn-premium btn-ghost btn-sm-p">View</a>
+                                <a asp-action="Edit"   asp-route-id="@item.Id" class="btn-premium btn-ghost btn-sm-p">✏️ Edit</a>
+                            </div>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+    <div id="emptyState" class="empty-state" style="display:none;">
+        <div class="empty-state-icon">🔍</div>
+        <div class="empty-state-title">No instructors match your search</div>
+        <div class="empty-state-sub">Try a different name or clear the search box</div>
+    </div>
+</div>
+
+@if (!Model.Any())
+{
+    <div class="callout" style="margin-top:16px;">
+        No instructors yet. <a href="/Instructor/Create" style="color:var(--primary);font-weight:600;">Add the first one →</a>
+    </div>
+}
+
+@section Scripts {
+<script>
+(function () {
+    const inp   = document.getElementById('searchInput');
+    const rows  = Array.from(document.querySelectorAll('#mainTable tbody tr'));
+    const empty = document.getElementById('emptyState');
+    const table = document.getElementById('mainTable');
+    if (!inp) return;
+
+    inp.addEventListener('input', function () {
+        const term = inp.value.trim().toLowerCase();
+        let visible = 0;
+        rows.forEach(r => {
+            const match = (r.getAttribute('data-search') || '').includes(term);
+            r.style.display = match ? '' : 'none';
+            if (match) visible++;
+        });
+        empty.style.display = visible === 0 ? 'block' : 'none';
+        table.style.display = visible === 0 ? 'none'  : '';
+    });
+})();
+</script>
+}

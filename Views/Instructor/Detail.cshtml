@@ -1,0 +1,128 @@
+@model InstructorApp.ViewModels.InstructorDetailVM
+@{
+    ViewData["Title"] = "Instructor Profile";
+    var palette = new[]{"#6366f1","#06b6d4","#10b981","#f59e0b","#f43f5e","#8b5cf6"};
+    var clr     = palette[Math.Abs(Model.Name.GetHashCode()) % palette.Length];
+    var init    = Model.Name.Length > 0 ? Model.Name[0].ToString().ToUpper() : "?";
+}
+
+<div class="page-header">
+    <a href="/Instructor" class="btn-premium btn-ghost btn-sm-p" style="margin-bottom:12px;">← All Instructors</a>
+    <h1 class="page-title">Instructor Profile</h1>
+    <p class="page-subtitle">Full details for faculty member #@Model.Id</p>
+</div>
+
+<div style="display:grid;grid-template-columns:300px 1fr;gap:20px;align-items:start;">
+
+    @* ── Profile card ─────────────────────────────────────── *@
+    <div style="display:flex;flex-direction:column;gap:16px;">
+        <div class="glass" style="padding:28px;text-align:center;animation:fadeInUp 0.4s var(--ease) both;">
+            @if (!string.IsNullOrEmpty(Model.Imag))
+            {
+                <img src="@Model.Imag" alt="@Model.Name"
+                     style="width:88px;height:88px;border-radius:50%;object-fit:cover;
+                            border:3px solid var(--border);margin-bottom:16px;" />
+            }
+            else
+            {
+                <div class="avatar-fallback"
+                     style="background:@clr;width:88px;height:88px;font-size:1.7rem;
+                            border-radius:50%;margin:0 auto 16px;
+                            display:flex;align-items:center;justify-content:center;">@init</div>
+            }
+
+            <div style="font-size:1.05rem;font-weight:700;color:var(--text);margin-bottom:2px;">@Model.Name</div>
+            <div style="font-size:0.74rem;color:var(--text3);margin-bottom:16px;">Faculty · #@Model.Id</div>
+
+            <div style="background:rgba(16,185,129,0.08);border:1px solid rgba(16,185,129,0.2);
+                        border-radius:10px;padding:14px;margin-bottom:14px;">
+                <div style="font-size:0.68rem;font-weight:700;color:var(--success);
+                            letter-spacing:.07em;text-transform:uppercase;margin-bottom:4px;">Annual Salary</div>
+                <div class="mono" style="font-size:1.5rem;font-weight:800;color:var(--text);">
+                    $@Model.Salary.ToString("N0")
+                </div>
+            </div>
+
+            @if (!string.IsNullOrEmpty(Model.Address))
+            {
+                <div style="font-size:0.8rem;color:var(--text2);margin-bottom:18px;">
+                    <i class="bi bi-geo-alt" style="color:var(--text3);"></i> @Model.Address
+                </div>
+            }
+
+            <div style="display:flex;flex-direction:column;gap:8px;">
+                <a asp-action="Edit" asp-route-id="@Model.Id" class="btn-premium btn-primary-p" style="justify-content:center;">
+                    ✏️ Edit Profile
+                </a>
+                <a asp-action="Index" class="btn-premium btn-ghost" style="justify-content:center;">
+                    ← All Instructors
+                </a>
+            </div>
+        </div>
+
+        @* Quick stats *@
+        <div class="glass" style="padding:20px;animation:fadeInUp 0.4s var(--ease) 0.08s both;">
+            <div class="metric-row">
+                <span class="metric-label">Departments</span>
+                <span class="metric-value">@Model.DepartmentNames.Count</span>
+            </div>
+            <div class="metric-row">
+                <span class="metric-label">Courses Teaching</span>
+                <span class="metric-value">@Model.CourseNames.Count</span>
+            </div>
+            <div class="metric-row" style="border-bottom:none;">
+                <span class="metric-label">Status</span>
+                <span class="pill pill-emerald">Active</span>
+            </div>
+        </div>
+    </div>
+
+    @* ── Detail panels ────────────────────────────────────── *@
+    <div style="display:flex;flex-direction:column;gap:16px;">
+
+        <div class="glass" style="padding:24px;animation:fadeInUp 0.4s var(--ease) 0.05s both;">
+            <div class="form-section-head">🏢 Departments</div>
+            @if (Model.DepartmentNames.Any())
+            {
+                <div class="tag-list">
+                    @foreach (var d in Model.DepartmentNames)
+                    { <span class="pill pill-indigo" style="font-size:0.84rem;padding:5px 14px;">@d</span> }
+                </div>
+            }
+            else
+            {
+                <div class="empty-state" style="padding:20px 0;">
+                    <div class="empty-state-sub">No departments assigned yet.</div>
+                </div>
+            }
+        </div>
+
+        <div class="glass" style="padding:24px;animation:fadeInUp 0.4s var(--ease) 0.1s both;">
+            <div class="form-section-head" style="display:flex;align-items:center;justify-content:space-between;">
+                <span>📚 Courses Teaching</span>
+                <span class="pill pill-cyan">@Model.CourseNames.Count</span>
+            </div>
+            @if (Model.CourseNames.Any())
+            {
+                <div style="display:flex;flex-direction:column;gap:8px;">
+                    @foreach (var c in Model.CourseNames)
+                    {
+                        <div class="glass-sm" style="padding:11px 15px;display:flex;align-items:center;gap:10px;">
+                            <div style="width:8px;height:8px;border-radius:50%;background:var(--accent);flex-shrink:0;"></div>
+                            <span style="font-size:0.85rem;font-weight:500;color:var(--text);">@c</span>
+                        </div>
+                    }
+                </div>
+            }
+            else
+            {
+                <div class="empty-state" style="padding:20px 0;">
+                    <div class="empty-state-sub">No courses assigned yet.
+                        <a href="/Instructor/Edit/@Model.Id" style="color:var(--primary);">Assign one →</a>
+                    </div>
+                </div>
+            }
+        </div>
+
+    </div>
+</div>

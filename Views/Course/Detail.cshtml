@@ -1,0 +1,136 @@
+@model InstructorApp.ViewModels.CourseDetailVM
+@{
+    ViewData["Title"] = "Course Details";
+    var palette  = new[]{"#6366f1","#06b6d4","#10b981","#f59e0b","#f43f5e","#8b5cf6"};
+    var col      = palette[Math.Abs(Model.Name.GetHashCode()) % palette.Length];
+    var gradeDict   = Model.Results.GroupBy(r => r.Degree ?? "N/A").ToDictionary(g => g.Key, g => g.Count());
+    var gradeJson   = System.Text.Json.JsonSerializer.Serialize(gradeDict.Keys.ToArray());
+    var gradeCountJ = System.Text.Json.JsonSerializer.Serialize(gradeDict.Values.ToArray());
+    var passCount   = Model.Results.Count(r => r.Degree != null && r.Degree != "F");
+    var passRate    = Model.Results.Any() ? (int)((double)passCount / Model.Results.Count * 100) : 0;
+}
+
+<div class="page-header">
+    <a href="/Course" class="btn-premium btn-ghost btn-sm-p" style="margin-bottom:12px;">← All Courses</a>
+    <h1 class="page-title">@Model.Name</h1>
+    <p class="page-subtitle">Course #@Model.Id · @Model.DepartmentName</p>
+</div>
+
+@* Info strip *@
+<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:20px;">
+    @foreach (var stat in new[] {
+        new { Label="Degree Grade",   Value=Model.Degree ?? "—",                  Color="var(--primary)" },
+        new { Label="Min Degree",     Value=Model.MinDegree?.ToString() ?? "—",   Color="var(--accent)"  },
+        new { Label="Credit Hours",   Value=Model.Hrs?.ToString() ?? "—",         Color="var(--success)" },
+        new { Label="Pass Rate",      Value=Model.Results.Any()?$"{passRate}%":"—", Color="var(--warning)" },
+    })
+    {
+        <div class="glass" style="padding:18px;text-align:center;">
+            <div style="font-size:1.5rem;font-weight:800;color:@stat.Color;">@stat.Value</div>
+            <div style="font-size:0.7rem;color:var(--text3);margin-top:4px;">@stat.Label</div>
+        </div>
+    }
+</div>
+
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-bottom:18px;">
+    @* Instructors *@
+    <div class="glass" style="padding:22px;animation:fadeInUp 0.4s var(--ease) 0.06s both;">
+        <div class="form-section-head" style="display:flex;align-items:center;justify-content:space-between;">
+            <span>👨‍🏫 Instructors</span>
+            <span class="pill pill-indigo">@Model.InstructorNames.Count</span>
+        </div>
+        @if (Model.InstructorNames.Any())
+        {
+            <div style="display:flex;flex-direction:column;gap:7px;">
+                @foreach (var n in Model.InstructorNames)
+                {
+                    <div class="glass-sm" style="padding:10px 14px;display:flex;align-items:center;gap:10px;">
+                        <div style="width:7px;height:7px;border-radius:50%;background:@col;flex-shrink:0;"></div>
+                        <span style="font-size:0.85rem;font-weight:500;color:var(--text);">@n</span>
+                    </div>
+                }
+            </div>
+        }
+        else { <p style="color:var(--text3);font-size:0.82rem;">No instructors assigned.</p> }
+    </div>
+
+    @* Grade chart *@
+    <div class="glass chart-container" style="animation:fadeInUp 0.4s var(--ease) 0.1s both;">
+        <div class="chart-title">Result Distribution</div>
+        <div class="chart-subtitle">Grade breakdown for this course</div>
+        <div class="chart-canvas-wrap xs">
+            <canvas id="crsGradeChart" style="max-width:190px;max-height:190px;"></canvas>
+        </div>
+    </div>
+</div>
+
+@* Results table *@
+<div class="glass" style="padding:0;overflow:hidden;animation:fadeInUp 0.4s var(--ease) 0.15s both;">
+    <div style="padding:18px 22px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;">
+        <div class="chart-title" style="margin-bottom:0;">Trainee Results</div>
+        <a href="/CrsResult/Create" class="btn-premium btn-ghost btn-sm-p">+ Add Result</a>
+    </div>
+    @if (Model.Results.Any())
+    {
+        <div class="data-table-wrap">
+            <table class="data-table">
+                <thead><tr><th>Trainee</th><th style="text-align:center;">Grade</th><th>Performance</th></tr></thead>
+                <tbody>
+                    @foreach (var r in Model.Results)
+                    {
+                        var rp = r.Degree switch {"A+"=>98,"A"=>92,"A-"=>88,"B+"=>84,"B"=>79,"B-"=>75,"C+"=>72,"C"=>68,"D"=>55,"F"=>30,_=>50};
+                        var rc = r.Degree!=null&&r.Degree.StartsWith("A")?"pill-emerald":r.Degree!=null&&r.Degree.StartsWith("B")?"pill-cyan":"pill-amber";
+                        <tr>
+                            <td style="font-weight:500;">@r.Trainee</td>
+                            <td style="text-align:center;"><span class="pill @rc">@(r.Degree ?? "—")</span></td>
+                            <td style="min-width:140px;">
+                                <div style="display:flex;align-items:center;gap:8px;">
+                                    <div class="progress-bar-wrap" style="flex:1;"><div class="progress-bar-fill" data-width="@rp"></div></div>
+                                    <span style="font-size:0.7rem;color:var(--text3);">@rp%</span>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+    else
+    {
+        <div class="empty-state">
+            <div class="empty-state-icon">📋</div>
+            <div class="empty-state-title">No results yet</div>
+            <div class="empty-state-sub"><a href="/CrsResult/Create" style="color:var(--primary);">Record a grade →</a></div>
+        </div>
+    }
+</div>
+
+<div style="display:flex;gap:10px;margin-top:18px;">
+    <a asp-action="Edit" asp-route-id="@Model.Id" class="btn-premium btn-primary-p">✏️ Edit Course</a>
+    <a asp-action="Index" class="btn-premium btn-ghost">← All Courses</a>
+</div>
+
+@section Scripts {
+<script>
+const gl = @Html.Raw(gradeJson);
+const gc = @Html.Raw(gradeCountJ);
+const P  = ['#6366f1','#06b6d4','#10b981','#f59e0b','#f43f5e','#8b5cf6'];
+const hasData = gl.length > 0;
+safeChart('crsGradeChart', {
+    type: 'doughnut',
+    data: {
+        labels: hasData ? gl : ['No data'],
+        datasets: [{ data: hasData ? gc : [1], backgroundColor: hasData ? P.slice(0,gl.length) : ['rgba(156,163,175,0.2)'], borderWidth: 0, hoverOffset: 6 }]
+    },
+    options: {
+        cutout: '62%',
+        responsive: true,
+        maintainAspectRatio: true,
+        plugins: {
+            legend: { position: 'right', labels: { boxWidth: 10, padding: 10, color: document.documentElement.getAttribute('data-theme')==='dark'?'#94a3b8':'#6b7280' } }
+        },
+        animation: { duration: 700 }
+    }
+});
+</script>
+}

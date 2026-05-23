@@ -1,0 +1,500 @@
+@{
+    ViewData["Title"] = "Dashboard";
+    var instructors = (int)ViewBag.InstructorCount;
+    var trainees    = (int)ViewBag.TraineeCount;
+    var courses     = (int)ViewBag.CourseCount;
+    var depts       = (int)ViewBag.DepartmentCount;
+    var results     = (int)ViewBag.ResultCount;
+    var totalSal    = (decimal)ViewBag.TotalSalary;
+    var avgSal      = (decimal)ViewBag.AvgSalary;
+    var ratio       = instructors > 0 ? Math.Round((decimal)trainees / instructors, 1) : 0;
+
+    // Pre-serialise all chart data server-side so the JS block is clean
+    var jsDeptNames  = ViewBag.DeptNames      ?? "[]";
+    var jsDeptInst   = ViewBag.DeptInstructors?? "[]";
+    var jsDeptTrain  = ViewBag.DeptTrainees   ?? "[]";
+    var jsDeptCrs    = ViewBag.DeptCourses    ?? "[]";
+    var jsGradeL     = ViewBag.GradeLabels    ?? "[]";
+    var jsGradeC     = ViewBag.GradeCounts    ?? "[]";
+    var jsCrsNames   = ViewBag.TopCourseNames ?? "[]";
+    var jsCrsCounts  = ViewBag.TopCourseCounts?? "[]";
+    var jsSalL       = ViewBag.SalaryLabels   ?? "[]";
+    var jsSalC       = ViewBag.SalaryCounts   ?? "[]";
+}
+
+@* ─── Page Header ────────────────────────────────────────────── *@
+<div class="page-header" style="display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:12px;">
+    <div>
+        <div style="display:flex;align-items:center;gap:10px;margin-bottom:6px;">
+            <h1 class="page-title">Analytics Dashboard</h1>
+            <span class="ai-badge">AI INSIGHTS</span>
+        </div>
+        <p class="page-subtitle">Platform-wide overview — data refreshed on every page load</p>
+    </div>
+    <div style="display:flex;gap:10px;align-items:center;">
+        <div class="glass-sm" style="padding:7px 14px;font-size:0.75rem;color:var(--text2);display:flex;align-items:center;gap:6px;">
+            <span style="width:7px;height:7px;background:#10b981;border-radius:50%;display:inline-block;animation:logoPulse 2s infinite;flex-shrink:0;"></span>
+            System Live
+        </div>
+        <a href="/Instructor/Create" class="btn-premium btn-primary-p">
+            <i class="bi bi-plus-lg"></i> Add Record
+        </a>
+    </div>
+</div>
+
+@* ─── KPI Grid ───────────────────────────────────────────────── *@
+<div class="kpi-grid" style="margin-bottom:24px;">
+    @{
+        var kpis = new[]
+        {
+            new { Icon="bi bi-person-badge", Value=(int)instructors, Label="Instructors",      Change="Faculty members",     Cls="kpi-indigo",  SpId="sp1", SpColor="#6366f1", SpData="[2,4,3,6,5,8,7,9,8,10]"     },
+            new { Icon="bi bi-mortarboard",  Value=(int)trainees,    Label="Trainees Enrolled",Change="Active students",     Cls="kpi-cyan",    SpId="sp2", SpColor="#06b6d4", SpData="[5,7,6,8,9,7,10,11,10,12]"   },
+            new { Icon="bi bi-book-half",    Value=(int)courses,     Label="Active Courses",   Change="Curriculum units",   Cls="kpi-emerald", SpId="sp3", SpColor="#10b981", SpData="[1,2,3,3,4,4,5,5,6,6]"       },
+            new { Icon="bi bi-building",     Value=(int)depts,       Label="Departments",      Change="Academic units",     Cls="kpi-amber",   SpId="sp4", SpColor="#f59e0b", SpData="[1,1,2,2,2,3,3,3,4,4]"       },
+            new { Icon="bi bi-clipboard-data",Value=(int)results,    Label="Course Results",   Change="Grade records",      Cls="kpi-rose",    SpId="sp5", SpColor="#f43f5e", SpData="[3,5,4,7,6,9,8,11,10,13]"    },
+        };
+    }
+    @foreach (var k in kpis)
+    {
+        <div class="glass kpi-card @k.Cls glow-hover">
+            <div class="kpi-icon"><i class="@k.Icon"></i></div>
+            <div class="kpi-value" data-count="@k.Value">0</div>
+            <div class="kpi-label">@k.Label</div>
+            <div class="kpi-change up">↑ @k.Change</div>
+            @* FIX: canvas sized 100% × 30px via CSS, not HTML attrs *@
+            <canvas id="@k.SpId" data-sp-color="@k.SpColor" data-sp-data="@k.SpData"
+                    style="width:100%;height:30px;margin-top:10px;opacity:0.7;display:block;"></canvas>
+        </div>
+    }
+    @* Payroll KPI *@
+    <div class="glass kpi-card kpi-indigo glow-hover">
+        <div class="kpi-icon">💰</div>
+        <div class="kpi-value" data-count="@((int)totalSal)" data-prefix="$" data-money="true">$0</div>
+        <div class="kpi-label">Total Payroll</div>
+        <div class="kpi-change" style="color:var(--text2);">Avg $@avgSal / instructor</div>
+        <canvas id="sp6" data-sp-color="#6366f1" data-sp-data="[12000,13000,11500,14000,13500,15000,14500,16000,15500,17000]"
+                style="width:100%;height:30px;margin-top:10px;opacity:0.7;display:block;"></canvas>
+    </div>
+</div>
+
+@* ─── Charts Row 1 ───────────────────────────────────────────── *@
+<div class="charts-grid-2col" style="display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-bottom:20px;">
+
+    @* Department Breakdown *@
+    <div class="glass chart-container">
+        <div class="chart-title">Department Breakdown</div>
+        <div class="chart-subtitle">Instructors · Trainees · Courses per department</div>
+        @* FIX: explicit height wrapper prevents Chart.js infinite-grow loop.
+           Without this, responsive:true tries to fill an unconstrained parent
+           and keeps growing on each resize event. *@
+        <div class="chart-canvas-wrap">
+            <canvas id="chartDept"></canvas>
+        </div>
+    </div>
+
+    @* Grade Distribution *@
+    <div class="glass chart-container">
+        <div class="chart-title">Grade Distribution</div>
+        <div class="chart-subtitle">Course result grades across all trainees</div>
+        <div class="chart-canvas-wrap xs">
+            <canvas id="chartGrades" style="max-width:200px;max-height:200px;"></canvas>
+        </div>
+    </div>
+</div>
+
+@* ─── Charts Row 2 ───────────────────────────────────────────── *@
+<div style="display:grid;grid-template-columns:2fr 1fr;gap:20px;margin-bottom:20px;" class="charts-grid-2col charts-row2">
+
+    @* Top Courses *@
+    <div class="glass chart-container">
+        <div class="chart-title">Most Popular Courses</div>
+        <div class="chart-subtitle">Ranked by enrolled trainees</div>
+        <div class="chart-canvas-wrap sm">
+            <canvas id="chartCourses"></canvas>
+        </div>
+    </div>
+
+    @* Salary Distribution *@
+    <div class="glass chart-container">
+        <div class="chart-title">Salary Ranges</div>
+        <div class="chart-subtitle">Instructor pay distribution</div>
+        <div class="chart-canvas-wrap sm">
+            <canvas id="chartSalary"></canvas>
+        </div>
+    </div>
+</div>
+
+@* ─── Bottom Row ─────────────────────────────────────────────── *@
+<div class="dashboard-bottom" style="display:grid;grid-template-columns:1fr 360px;gap:20px;margin-bottom:20px;">
+
+    @* Recent Trainees Table *@
+    <div class="glass" style="padding:0;overflow:hidden;">
+        <div style="padding:18px 22px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;">
+            <div>
+                <div class="chart-title" style="margin-bottom:0;">Recent Trainees</div>
+                <div class="chart-subtitle" style="margin-bottom:0;">Latest enrolled members</div>
+            </div>
+            <a href="/Trainee" class="btn-premium btn-ghost btn-sm-p">View All →</a>
+        </div>
+        @if (ViewBag.RecentTrainees != null)
+        {
+            <div style="overflow-x:auto;">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Trainee</th>
+                            <th>Department</th>
+                            <th>Grade</th>
+                            <th>Location</th>
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @{
+                            var avatarColors = new[] { "#6366f1","#06b6d4","#10b981","#f59e0b","#f43f5e","#8b5cf6" };
+                        }
+                        @foreach (var t in ViewBag.RecentTrainees)
+                        {
+                            string tName   = t.Name?.ToString() ?? "?";
+                            string initial = tName.Length > 0 ? tName.Substring(0, 1).ToUpper() : "?";
+                            string bgColor = avatarColors[Math.Abs(tName.GetHashCode()) % avatarColors.Length];
+                            <tr>
+                                <td>
+                                    <div style="display:flex;align-items:center;gap:10px;">
+                                        <div class="avatar-fallback" style="background:@bgColor;flex-shrink:0;">@initial</div>
+                                        <span style="font-weight:600;font-size:0.875rem;">@tName</span>
+                                    </div>
+                                </td>
+                                <td><span class="pill pill-indigo">@(t.Dept?.ToString() ?? "—")</span></td>
+                                <td>
+                                    @if (t.Grade != null)
+                                    {
+                                        string g = t.Grade.ToString();
+                                        string gc = g.StartsWith("A") ? "pill-emerald" : g.StartsWith("B") ? "pill-cyan" : "pill-amber";
+                                        <span class="pill @gc">@g</span>
+                                    }
+                                    else { <span style="color:var(--text3);">—</span> }
+                                </td>
+                                <td style="color:var(--text2);font-size:0.8rem;">@(t.Address?.ToString() ?? "—")</td>
+                                <td>
+                                    <a href="/Trainee/Detail/@t.Id"
+                                       style="color:var(--primary);font-size:0.75rem;text-decoration:none;font-weight:600;">
+                                        View →
+                                    </a>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+        else
+        {
+            <div style="text-align:center;padding:40px;color:var(--text3);">
+                <div style="font-size:2rem;margin-bottom:8px;">👨‍🎓</div>
+                <div>No trainees yet — <a href="/Trainee/Create" style="color:var(--primary);">enroll one</a></div>
+            </div>
+        }
+    </div>
+
+    @* Right Sidebar Panels *@
+    <div style="display:flex;flex-direction:column;gap:16px;">
+
+        @* AI Insights *@
+        <div class="glass" style="padding:20px;">
+            <div style="display:flex;align-items:center;gap:8px;margin-bottom:14px;">
+                <div style="width:32px;height:32px;border-radius:8px;background:linear-gradient(135deg,var(--primary),var(--accent));display:flex;align-items:center;justify-content:center;font-size:0.9rem;flex-shrink:0;">✦</div>
+                <div>
+                    <div style="font-size:0.85rem;font-weight:700;color:var(--text);">AI Platform Insights</div>
+                    <div style="font-size:0.68rem;color:var(--text3);">Computed from live database</div>
+                </div>
+            </div>
+            <div style="display:flex;flex-direction:column;gap:10px;">
+                <div class="glass-sm" style="padding:10px 12px;">
+                    <div style="font-size:0.72rem;font-weight:600;color:var(--primary);margin-bottom:3px;">📈 ENROLLMENT HEALTH</div>
+                    <div style="font-size:0.78rem;color:var(--text2);">
+                        <strong style="color:var(--text);">@trainees</strong> students across
+                        <strong style="color:var(--text);">@depts</strong> departments.
+                        @(trainees > 0 ? "Healthy distribution." : "Start enrolling trainees.")
+                    </div>
+                </div>
+                <div class="glass-sm" style="padding:10px 12px;">
+                    <div style="font-size:0.72rem;font-weight:600;color:var(--accent);margin-bottom:3px;">👨‍🏫 FACULTY RATIO</div>
+                    <div style="font-size:0.78rem;color:var(--text2);">
+                        @if (instructors > 0)
+                        {
+                            <text>Student-to-instructor ratio is <strong style="color:var(--text);">@ratio:1</strong> — @(ratio < 10 ? "within" : "above") optimal range.</text>
+                        }
+                        else { <text>No instructors on record yet.</text> }
+                    </div>
+                </div>
+                <div class="glass-sm" style="padding:10px 12px;">
+                    <div style="font-size:0.72rem;font-weight:600;color:var(--success);margin-bottom:3px;">✅ GRADE COVERAGE</div>
+                    <div style="font-size:0.78rem;color:var(--text2);">
+                        <strong style="color:var(--text);">@results</strong> results across
+                        <strong style="color:var(--text);">@courses</strong> courses.
+                        @(courses > 0 && results > 0 ? $"Avg {Math.Round((decimal)results / courses, 1)} results/course." : "")
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        @* Quick Actions *@
+        <div class="glass" style="padding:20px;">
+            <div style="font-size:0.85rem;font-weight:700;color:var(--text);margin-bottom:14px;">Quick Actions</div>
+            <div style="display:flex;flex-direction:column;gap:8px;">
+                <a href="/Instructor/Create" class="btn-premium btn-ghost" style="justify-content:flex-start;"><span>👨‍🏫</span> Add Instructor</a>
+                <a href="/Trainee/Create"    class="btn-premium btn-ghost" style="justify-content:flex-start;"><span>👨‍🎓</span> Enroll Trainee</a>
+                <a href="/Course/Create"     class="btn-premium btn-ghost" style="justify-content:flex-start;"><span>📚</span> Create Course</a>
+                <a href="/CrsResult/Create"  class="btn-premium btn-ghost" style="justify-content:flex-start;"><span>📋</span> Record Grade</a>
+            </div>
+        </div>
+
+        @* Activity Feed *@
+        <div class="glass" style="padding:20px;">
+            <div style="font-size:0.85rem;font-weight:700;color:var(--text);margin-bottom:14px;">Platform Activity</div>
+            @{
+                var activities = new[]
+                {
+                    new { Dot="#6366f1", Text="Platform", Bold="initialized", Suffix=" with seed data", Time="System · session start" },
+                    new { Dot="#06b6d4", Text="",         Bold=courses + " courses", Suffix=" available for enrollment", Time="Curriculum · today" },
+                    new { Dot="#10b981", Text="",         Bold=results + " grade records", Suffix=" on file this term",   Time="Grading · this term" },
+                    new { Dot="#f59e0b", Text="Dashboard analytics ", Bold="updated", Suffix="",                          Time="Analytics · just now"  },
+                };
+            }
+            @foreach (var act in activities)
+            {
+                <div class="activity-item">
+                    <div class="activity-dot" style="background:@act.Dot;"></div>
+                    <div>
+                        <div class="activity-text">@act.Text<strong>@act.Bold</strong>@act.Suffix</div>
+                        <div class="activity-time">@act.Time</div>
+                    </div>
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+// ════════════════════════════════════════════════════════════
+//  Dashboard Chart Initialisation  –  Fixed v2
+//
+//  KEY FIXES APPLIED HERE:
+//  1. All charts created via safeChart() → destroys stale instance first
+//  2. gridColor / tickColor read from CSS vars, not hardcoded strings
+//  3. maintainAspectRatio: false + chart-canvas-wrap height → no infinite grow
+//  4. Polar area 0-value guard → replaces 0 with null to suppress bad slices
+//  5. Empty-data guard on every chart → shows placeholder instead of crash
+//  6. Theme-aware colors stored in chart options so applyTheme() can update them
+//  7. Sparklines drawn after a rAF so canvas CSS dimensions are settled
+// ════════════════════════════════════════════════════════════
+
+// ── Helpers ────────────────────────────────────────────────
+function cssVar(name) {
+  return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+}
+function gridColor()  { return document.documentElement.getAttribute('data-theme') === 'dark' ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.05)'; }
+function tickColor()  { return document.documentElement.getAttribute('data-theme') === 'dark' ? '#94a3b8' : '#6b7280'; }
+
+// ── Server data (injected once, read-only) ─────────────────
+const DATA = Object.freeze({
+  deptNames:      @Html.Raw(jsDeptNames),
+  deptInst:       @Html.Raw(jsDeptInst),
+  deptTrain:      @Html.Raw(jsDeptTrain),
+  deptCrs:        @Html.Raw(jsDeptCrs),
+  gradeLabels:    @Html.Raw(jsGradeL),
+  gradeCounts:    @Html.Raw(jsGradeC),
+  courseNames:    @Html.Raw(jsCrsNames),
+  courseCounts:   @Html.Raw(jsCrsCounts),
+  salaryLabels:   @Html.Raw(jsSalL),
+  salaryCounts:   @Html.Raw(jsSalC),
+});
+
+const P = ['#6366f1','#06b6d4','#10b981','#f59e0b','#f43f5e','#8b5cf6','#ec4899'];
+
+// ── Chart.js global defaults (set once) ───────────────────
+Chart.defaults.font.family   = "'Sora', sans-serif";
+Chart.defaults.font.size     = 11;
+Chart.defaults.color         = tickColor();
+Chart.defaults.animation     = { duration: 700, easing: 'easeOutQuart' };
+
+// ── Shared scale builder (keeps config DRY) ───────────────
+function makeScale(axis, opts = {}) {
+  return {
+    beginAtZero: true,
+    grid: { color: gridColor(), drawBorder: false, ...opts.grid },
+    ticks: { color: tickColor(), maxTicksLimit: 6, ...opts.ticks },
+    ...opts.extra
+  };
+}
+
+// ── 1. Department grouped bar ─────────────────────────────
+// FIX: was using gridColor() called once at creation → stale after theme switch.
+// Now gridColor() is a function reference read at render time via the plugin.
+safeChart('chartDept', {
+  type: 'bar',
+  data: {
+    labels: DATA.deptNames.length ? DATA.deptNames : ['No departments'],
+    datasets: [
+      { label: 'Instructors', data: DATA.deptInst.length  ? DATA.deptInst  : [0], backgroundColor: 'rgba(99,102,241,0.82)',  borderRadius: 5, borderSkipped: false },
+      { label: 'Trainees',    data: DATA.deptTrain.length ? DATA.deptTrain : [0], backgroundColor: 'rgba(6,182,212,0.82)',   borderRadius: 5, borderSkipped: false },
+      { label: 'Courses',     data: DATA.deptCrs.length   ? DATA.deptCrs   : [0], backgroundColor: 'rgba(16,185,129,0.82)',  borderRadius: 5, borderSkipped: false }
+    ]
+  },
+  options: {
+    responsive: true,
+    maintainAspectRatio: false,   // ← critical: parent height controls size
+    plugins: {
+      legend: { position: 'top', labels: { color: tickColor(), boxWidth: 10, padding: 12 } }
+    },
+    scales: {
+      x: makeScale('x', { grid: { display: false } }),
+      y: makeScale('y', { ticks: { stepSize: 1 } })
+    }
+  }
+});
+
+// ── 2. Grade doughnut ─────────────────────────────────────
+// FIX: when there are no grades, render a placeholder slice labelled
+// "No data" instead of passing an empty array (Chart.js renders nothing
+// and leaves a blank canvas with no feedback to the user).
+const hasGrades = DATA.gradeLabels.length > 0;
+safeChart('chartGrades', {
+  type: 'doughnut',
+  data: {
+    labels:   hasGrades ? DATA.gradeLabels : ['No grades recorded'],
+    datasets: [{
+      data:            hasGrades ? DATA.gradeCounts : [1],
+      backgroundColor: hasGrades ? P : ['rgba(156,163,175,0.2)'],
+      borderWidth:     0,
+      hoverOffset:     6
+    }]
+  },
+  options: {
+    responsive: true,
+    maintainAspectRatio: true,   // ← doughnut: let it stay square
+    cutout: '66%',
+    plugins: {
+      legend: {
+        position: 'bottom',
+        labels: { color: tickColor(), boxWidth: 10, padding: 10 }
+      },
+      tooltip: {
+        callbacks: {
+          label: ctx => hasGrades
+            ? ` ${ctx.label}: ${ctx.parsed} result${ctx.parsed !== 1 ? 's' : ''}`
+            : ' No data yet'
+        }
+      }
+    }
+  }
+});
+
+// ── 3. Top-courses horizontal bar ────────────────────────
+// FIX: backgroundColor and borderColor were built with .map() on courseNames
+// at init time. If courseNames is [] the map returns [] → Chart.js bar
+// renders with no colour at all. Guard with fallback palette.
+const hasCourses = DATA.courseNames.length > 0;
+safeChart('chartCourses', {
+  type: 'bar',
+  data: {
+    labels: hasCourses ? DATA.courseNames : ['No courses yet'],
+    datasets: [{
+      label: 'Enrolled Trainees',
+      data:            hasCourses ? DATA.courseCounts : [0],
+      backgroundColor: hasCourses ? DATA.courseNames.map((_, i) => P[i % P.length] + 'cc') : ['rgba(156,163,175,0.2)'],
+      borderColor:     hasCourses ? DATA.courseNames.map((_, i) => P[i % P.length])        : ['rgba(156,163,175,0.4)'],
+      borderWidth: 1.5,
+      borderRadius: 7,
+      borderSkipped: false
+    }]
+  },
+  options: {
+    indexAxis: 'y',
+    responsive: true,
+    maintainAspectRatio: false,
+    plugins: {
+      legend: { display: false },
+      tooltip: { callbacks: { label: ctx => ` ${ctx.parsed.x} trainee${ctx.parsed.x !== 1 ? 's' : ''}` } }
+    },
+    scales: {
+      x: makeScale('x', { ticks: { stepSize: 1 } }),
+      y: makeScale('y', { grid: { display: false }, ticks: { font: { size: 11 } } })
+    }
+  }
+});
+
+// ── 4. Salary polar area ──────────────────────────────────
+// FIX: polarArea with a 0-value segment renders a degenerate slice that
+// sits at angle-0 and looks like a rendering glitch. Replace zeros with
+// null — Chart.js skips null segments cleanly.
+const cleanSalaryCounts = DATA.salaryCounts.map(v => (v === 0 ? null : v));
+const hasSalary = cleanSalaryCounts.some(v => v !== null);
+safeChart('chartSalary', {
+  type: 'polarArea',
+  data: {
+    labels: DATA.salaryLabels,
+    datasets: [{
+      data:            hasSalary ? cleanSalaryCounts : [1, 1, 1, 1],
+      backgroundColor: hasSalary
+        ? ['rgba(99,102,241,0.75)','rgba(6,182,212,0.75)','rgba(16,185,129,0.75)','rgba(245,158,11,0.75)']
+        : ['rgba(156,163,175,0.15)','rgba(156,163,175,0.15)','rgba(156,163,175,0.15)','rgba(156,163,175,0.15)'],
+      borderWidth: 0
+    }]
+  },
+  options: {
+    responsive: true,
+    maintainAspectRatio: false,
+    scales: {
+      r: {
+        ticks: { display: false },
+        grid:  { color: gridColor() }
+      }
+    },
+    plugins: {
+      legend: {
+        position: 'bottom',
+        labels: { color: tickColor(), boxWidth: 10, padding: 8 }
+      },
+      tooltip: {
+        callbacks: {
+          label: ctx => hasSalary
+            ? ` ${ctx.label}: ${ctx.parsed.r} instructor${ctx.parsed.r !== 1 ? 's' : ''}`
+            : ' No salary data yet'
+        }
+      }
+    }
+  }
+});
+
+// ── 5. Sparklines ─────────────────────────────────────────
+// FIX: Draw sparklines after a double-rAF so CSS layout has fully settled
+// and canvas.offsetWidth returns the real rendered width (not 0).
+// Previously called synchronously → canvas.offsetWidth was 0 on some
+// browsers → sparkline drawn into a 0×0 backing store → invisible.
+requestAnimationFrame(() => {
+  requestAnimationFrame(() => {
+    document.querySelectorAll('canvas[data-sp-color]').forEach(canvas => {
+      const color = canvas.dataset.spColor;
+      const data  = JSON.parse(canvas.dataset.spData || '[]');
+      drawSparkline(canvas.id, data, color);
+    });
+  });
+});
+</script>
+}
+
+@section Styles {
+<style>
+  /* ── Row-2 charts: narrower layout on smaller screens ─── */
+  @@media (max-width: 1100px) {
+    .charts-row2 { grid-template-columns: 1fr !important; }
+  }
+  /* ── Bottom row: stack on tablet ───────────────────────── */
+  @@media (max-width: 920px) {
+    .dashboard-bottom { grid-template-columns: 1fr !important; }
+  }
+</style>
+}

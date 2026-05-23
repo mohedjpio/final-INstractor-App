@@ -1,0 +1,176 @@
+@model IEnumerable<InstructorApp.ViewModels.CourseIndexVM>
+@{ ViewData["Title"] = "Courses"; }
+
+<div class="page-header" style="display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:12px;">
+    <div>
+        <h1 class="page-title">Courses</h1>
+        <p class="page-subtitle">Browse and manage the full course catalogue</p>
+    </div>
+    <div style="display:flex;gap:10px;align-items:center;">
+        <div class="page-search">
+            <span class="si"><i class="bi bi-search"></i></span>
+            <input type="text" id="searchInput" placeholder="Search courses…" autocomplete="off" />
+        </div>
+        <a asp-action="Create" class="btn-premium btn-primary-p"><i class="bi bi-plus-lg"></i> Add Course</a>
+    </div>
+</div>
+
+<!-- KPI strip -->
+<div class="kpi-grid" style="grid-template-columns:repeat(4,1fr);margin-bottom:20px;">
+    <div class="glass kpi-card kpi-indigo">
+        <div class="kpi-icon">📚</div>
+        <div class="kpi-value" data-count="@Model.Count()">0</div>
+        <div class="kpi-label">Total Courses</div>
+    </div>
+    <div class="glass kpi-card kpi-cyan">
+        <div class="kpi-icon">⏱️</div>
+        <div class="kpi-value" data-count="@Model.Sum(c=>c.Hrs??0)">0</div>
+        <div class="kpi-label">Total Credit Hours</div>
+    </div>
+    <div class="glass kpi-card kpi-emerald">
+        <div class="kpi-icon">👨‍🏫</div>
+        <div class="kpi-value" data-count="@Model.Sum(c=>c.InstructorCount)">0</div>
+        <div class="kpi-label">Instructor Assignments</div>
+    </div>
+    <div class="glass kpi-card kpi-amber">
+        <div class="kpi-icon">🎯</div>
+        <div class="kpi-value" data-count="@(Model.Any() ? (int)Model.Average(c=>c.MinDegree??0) : 0)">0</div>
+        <div class="kpi-label">Avg Min Degree</div>
+    </div>
+</div>
+
+<!-- Toggle view -->
+<div style="display:flex;gap:8px;margin-bottom:16px;align-items:center;">
+    <button id="btnGrid" class="btn-premium btn-primary-p btn-sm-p" onclick="setView('grid')">⊞ Grid</button>
+    <button id="btnList" class="btn-premium btn-ghost btn-sm-p"    onclick="setView('list')">☰ List</button>
+</div>
+
+<!-- GRID VIEW -->
+<div id="gridView" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:18px;margin-bottom:24px;">
+    @foreach (var item in Model)
+    {
+        var cols = new[]{"#6366f1","#06b6d4","#10b981","#f59e0b","#f43f5e","#8b5cf6"};
+        var col  = cols[Math.Abs(item.Name.GetHashCode()) % cols.Length];
+        <div class="glass glow-hover" style="padding:0;overflow:hidden;" data-search="@item.Name.ToLower()">
+            <div style="height:5px;background:linear-gradient(90deg,@col,@col+'88');"></div>
+            <div style="padding:20px;">
+                <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:8px;margin-bottom:12px;">
+                    <div style="width:44px;height:44px;border-radius:12px;background:@col+'22';display:flex;align-items:center;justify-content:center;font-size:1.2rem;flex-shrink:0;">📚</div>
+                    @if (!string.IsNullOrEmpty(item.Degree))
+                    { <span class="pill pill-amber">@item.Degree</span> }
+                </div>
+                <div style="font-size:0.95rem;font-weight:700;color:var(--text);margin-bottom:4px;">@item.Name</div>
+                <div style="font-size:0.75rem;color:var(--text3);margin-bottom:14px;">@item.DepartmentName</div>
+
+                <div style="display:flex;gap:10px;margin-bottom:14px;">
+                    @if (item.Hrs.HasValue)
+                    {
+                        <div style="font-size:0.75rem;color:var(--text2);display:flex;align-items:center;gap:4px;">
+                            <span style="color:var(--primary);">⏱</span> @item.Hrs hrs
+                        </div>
+                    }
+                    @if (item.MinDegree.HasValue)
+                    {
+                        <div style="font-size:0.75rem;color:var(--text2);display:flex;align-items:center;gap:4px;">
+                            <span style="color:var(--success);">✓</span> Min @item.MinDegree
+                        </div>
+                    }
+                    <div style="font-size:0.75rem;color:var(--text2);display:flex;align-items:center;gap:4px;">
+                        <span style="color:var(--accent);">👨‍🏫</span> @item.InstructorCount instructors
+                    </div>
+                </div>
+
+                <div style="display:flex;gap:6px;">
+                    <a asp-action="Detail" asp-route-id="@item.Id" class="btn-premium btn-ghost btn-sm-p" style="flex:1;justify-content:center;">View</a>
+                    <a asp-action="Edit"   asp-route-id="@item.Id" class="btn-premium btn-ghost btn-sm-p">✏️</a>
+                </div>
+            </div>
+        </div>
+    }
+</div>
+
+<!-- LIST VIEW -->
+<div id="listView" style="display:none;">
+    <div class="glass" style="padding:0;overflow:hidden;">
+        <div class="data-table-wrap">
+            <table class="data-table" id="mainTable">
+                <thead>
+                    <tr>
+                        <th>Course</th>
+                        <th>Department</th>
+                        <th style="text-align:center;">Degree</th>
+                        <th style="text-align:center;">Min Degree</th>
+                        <th style="text-align:center;">Hours</th>
+                        <th style="text-align:center;">Instructors</th>
+                        <th style="text-align:right;padding-right:20px;">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var item in Model)
+                    {
+                        <tr data-search="@item.Name.ToLower()">
+                            <td>
+                                <div style="display:flex;align-items:center;gap:10px;">
+                                    <div style="width:34px;height:34px;border-radius:8px;background:rgba(99,102,241,0.1);display:flex;align-items:center;justify-content:center;">📚</div>
+                                    <div>
+                                        <div style="font-weight:600;font-size:0.875rem;">@item.Name</div>
+                                        <div style="font-size:0.7rem;color:var(--text3);">#@item.Id</div>
+                                    </div>
+                                </div>
+                            </td>
+                            <td><span class="pill pill-indigo">@item.DepartmentName</span></td>
+                            <td style="text-align:center;">
+                                @if (!string.IsNullOrEmpty(item.Degree))
+                                { <span class="pill pill-amber">@item.Degree</span> }
+                                else { <span style="color:var(--text3);">—</span> }
+                            </td>
+                            <td style="text-align:center;font-size:0.84rem;color:var(--text2);">@(item.MinDegree?.ToString() ?? "—")</td>
+                            <td style="text-align:center;font-size:0.84rem;color:var(--text2);">@(item.Hrs?.ToString() ?? "—")</td>
+                            <td style="text-align:center;"><span class="pill pill-cyan">@item.InstructorCount</span></td>
+                            <td style="text-align:right;padding-right:20px;">
+                                <div style="display:flex;gap:6px;justify-content:flex-end;">
+                                    <a asp-action="Detail" asp-route-id="@item.Id" class="btn-premium btn-ghost btn-sm-p">View</a>
+                                    <a asp-action="Edit"   asp-route-id="@item.Id" class="btn-premium btn-ghost btn-sm-p">✏️</a>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<div id="emptyState" style="display:none;text-align:center;padding:60px;color:var(--text3);">
+    <div style="font-size:2.5rem;margin-bottom:12px;">🔍</div>
+    <div style="font-weight:600;color:var(--text2);">No courses found</div>
+</div>
+
+@section Scripts {
+<script>
+let currentView = localStorage.getItem('courseView') || 'grid';
+setView(currentView);
+
+function setView(v) {
+    currentView = v;
+    localStorage.setItem('courseView', v);
+    document.getElementById('gridView').style.display = v === 'grid' ? 'grid' : 'none';
+    document.getElementById('listView').style.display = v === 'list' ? 'block' : 'none';
+    document.getElementById('btnGrid').className = v==='grid' ? 'btn-premium btn-primary-p btn-sm-p' : 'btn-premium btn-ghost btn-sm-p';
+    document.getElementById('btnList').className = v==='list' ? 'btn-premium btn-primary-p btn-sm-p' : 'btn-premium btn-ghost btn-sm-p';
+}
+
+const inp   = document.getElementById('searchInput');
+const cards = Array.from(document.querySelectorAll('#gridView [data-search]'));
+const rows  = Array.from(document.querySelectorAll('#mainTable tbody tr'));
+const empty = document.getElementById('emptyState');
+
+inp.addEventListener('input', () => {
+    const t = inp.value.trim().toLowerCase();
+    let v = 0;
+    cards.forEach(c => { const s=(c.getAttribute('data-search')||'').includes(t); c.style.display=s?'':'none'; if(s)v++; });
+    rows.forEach(r => { r.style.display=(r.getAttribute('data-search')||'').includes(t)?'':'none'; });
+    empty.style.display = v===0 ? 'block' : 'none';
+});
+</script>
+}

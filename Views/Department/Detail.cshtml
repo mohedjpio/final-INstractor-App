@@ -1,0 +1,64 @@
+@model InstructorApp.ViewModels.DepartmentDetailVM
+@{ ViewData["Title"] = "Department Details"; }
+
+<div class="page-header">
+    <a href="/Department" class="btn-premium btn-ghost btn-sm-p" style="margin-bottom:12px;">← All Departments</a>
+    <h1 class="page-title">@Model.Name</h1>
+    <p class="page-subtitle">Department #@Model.Id @(Model.Manager != null ? $"· Managed by {Model.Manager}" : "")</p>
+</div>
+
+<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:20px;">
+    <div class="glass" style="padding:20px;text-align:center;">
+        <div style="font-size:1.8rem;font-weight:800;color:var(--primary);" data-count="@Model.InstructorNames.Count">0</div>
+        <div style="font-size:0.72rem;color:var(--text2);margin-top:4px;">Instructors</div>
+    </div>
+    <div class="glass" style="padding:20px;text-align:center;">
+        <div style="font-size:1.8rem;font-weight:800;color:var(--accent);" data-count="@Model.TraineeNames.Count">0</div>
+        <div style="font-size:0.72rem;color:var(--text2);margin-top:4px;">Trainees</div>
+    </div>
+    <div class="glass" style="padding:20px;text-align:center;">
+        <div style="font-size:1.8rem;font-weight:800;color:var(--success);" data-count="@Model.CourseNames.Count">0</div>
+        <div style="font-size:0.72rem;color:var(--text2);margin-top:4px;">Courses</div>
+    </div>
+</div>
+
+@*
+    FIX: renamed loop variable from 'section' to 'grp'.
+    'section' is a Razor reserved keyword (@section Scripts { }) —
+    using it as an identifier triggers RZ2005 / RZ1011 because the
+    parser interprets "@section.Title" as a malformed @section directive.
+*@
+<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px;margin-bottom:20px;">
+    @{
+        var panels = new[]
+        {
+            new { Title = "👨‍🏫 Instructors", Items = Model.InstructorNames, Cls = "pill-indigo"  },
+            new { Title = "👨‍🎓 Trainees",    Items = Model.TraineeNames,    Cls = "pill-cyan"    },
+            new { Title = "📚 Courses",       Items = Model.CourseNames,     Cls = "pill-emerald" },
+        };
+    }
+    @foreach (var grp in panels)
+    {
+        <div class="glass" style="padding:22px;">
+            <div class="form-section-head">@grp.Title</div>
+            @if (grp.Items.Any())
+            {
+                <div class="tag-list">
+                    @foreach (var n in grp.Items)
+                    {
+                        <span class="pill @grp.Cls">@n</span>
+                    }
+                </div>
+            }
+            else
+            {
+                <p style="color:var(--text3);font-size:0.82rem;">None assigned</p>
+            }
+        </div>
+    }
+</div>
+
+<div style="display:flex;gap:10px;">
+    <a asp-action="Edit" asp-route-id="@Model.Id" class="btn-premium btn-primary-p">✏️ Edit</a>
+    <a asp-action="Index" class="btn-premium btn-ghost">← Back</a>
+</div>

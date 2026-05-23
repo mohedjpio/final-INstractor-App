@@ -1,0 +1,56 @@
+@model InstructorApp.ViewModels.CrsResultDetailVM
+@{ ViewData["Title"] = "Result Details";
+   var prog = Model.Degree switch {"A+"=>98,"A"=>92,"A-"=>88,"B+"=>84,"B"=>79,"B-"=>75,"C+"=>72,"C"=>68,"D"=>55,"F"=>30,_=>0};
+   var gc   = Model.Degree!=null&&Model.Degree.StartsWith("A")?"#10b981":Model.Degree!=null&&Model.Degree.StartsWith("B")?"#06b6d4":Model.Degree!=null&&Model.Degree.StartsWith("C")?"#f59e0b":"#ef4444";
+}
+
+<div class="page-header">
+    <a href="/CrsResult" style="display:inline-flex;align-items:center;gap:6px;color:var(--text2);text-decoration:none;font-size:0.82rem;margin-bottom:12px;">← Back to Results</a>
+    <h1 class="page-title">Result Record <span style="color:var(--primary);">#@Model.Id</span></h1>
+</div>
+
+<div style="max-width:640px;">
+    <div class="glass" style="padding:32px;animation:fadeInUp 0.4s var(--ease) both;">
+
+        <!-- Grade Hero -->
+        <div style="text-align:center;margin-bottom:32px;padding:24px;background:@gc+'15';border-radius:16px;border:1px solid @gc+'30';">
+            <div style="font-size:3.5rem;font-weight:900;color:@gc;line-height:1;margin-bottom:8px;">@(Model.Degree ?? "—")</div>
+            <div style="font-size:0.8rem;font-weight:600;color:@gc;letter-spacing:.08em;text-transform:uppercase;">Recorded Grade</div>
+            @if (prog > 0) {
+                <div style="margin-top:16px;">
+                    <div class="progress-bar-wrap" style="height:8px;">
+                        <div class="progress-bar-fill" data-width="@prog"></div>
+                    </div>
+                    <div style="font-size:0.72rem;color:var(--text3);margin-top:6px;">@prog% performance score</div>
+                </div>
+            }
+        </div>
+
+        <!-- Details -->
+        <div class="detail-row">
+            <div class="detail-label">Course</div>
+            <div class="detail-value"><span class="pill pill-indigo">@Model.CourseName</span></div>
+        </div>
+        <div class="detail-row">
+            <div class="detail-label">Trainee</div>
+            <div class="detail-value" style="font-weight:600;">@Model.TraineeName</div>
+        </div>
+        <div class="detail-row">
+            <div class="detail-label">Trainee Grade</div>
+            <div class="detail-value">
+                @if (!string.IsNullOrEmpty(Model.TraineeGrade))
+                { <span class="pill pill-amber">@Model.TraineeGrade</span> }
+                else { <span style="color:var(--text3);">—</span> }
+            </div>
+        </div>
+        <div class="detail-row">
+            <div class="detail-label">Department</div>
+            <div class="detail-value" style="color:var(--text2);">@(Model.DepartmentName ?? "—")</div>
+        </div>
+
+        <div style="display:flex;gap:10px;margin-top:24px;">
+            <a asp-action="Edit" asp-route-id="@Model.Id" class="btn-premium btn-primary-p">✏️ Edit</a>
+            <a asp-action="Index" class="btn-premium btn-ghost">← Back</a>
+        </div>
+    </div>
+</div>
